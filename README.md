@@ -1,5 +1,7 @@
 # anti-ui-slop (`v8.0.0-open-source`)
 
+[![npm](https://img.shields.io/npm/v/anti-ui-slop)](https://www.npmjs.com/package/anti-ui-slop)
+
 **Field-proven, zero-shortcut UI design and frontend engineering architecture for AI coding agents.**
 
 Supports **15 AI coding clients and local LLM environments** — Claude Code, Cursor, Antigravity, Gemini CLI, OpenAI Codex CLI, Windsurf, GitHub Copilot, Cline, Roo Code, Kilo Code, OpenCode, Continue.dev + Local Ollama, Zed Editor, Trae IDE, and Aider — with zero paid APIs, zero external npm dependencies in the bundled CLI tools, and zero hidden telemetry.
@@ -11,8 +13,10 @@ Supports **15 AI coding clients and local LLM environments** — Claude Code, Cu
 ### One-Command Interactive TUI Installer (Zero Dependencies — Windows, macOS, Linux)
 
 ```sh
-npx github:Min-Ai-fix/anti-ui-slop
+npx anti-ui-slop
 ```
+
+*(Direct GitHub fallback on npm v12+: `npx --allow-git=all github:Min-Ai-fix/anti-ui-slop`)*
 
 ### Standard Skills CLI (Cross-Agent)
 
