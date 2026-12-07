@@ -1,6 +1,6 @@
 {
   "name": "anti-ui-slop",
-  "version": "8.0.0",
+  "version": "8.1.0",
   "description": "Field-proven, zero-shortcut UI design and frontend engineering modular skill suite for AI coding agents.",
   "type": "module",
   "license": "Apache-2.0 AND MIT",
@@ -37,7 +37,8 @@
     "gsap",
     "excalidraw",
     "spline",
-    "playwright"
+    "playwright",
+    "playwright-mcp"
   ],
   "files": [
     "SKILL.md",

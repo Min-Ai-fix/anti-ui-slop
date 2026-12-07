@@ -11,6 +11,14 @@ This skill adapts UIZZE's `anti-ui-slop` v1.4.0 (`uizze-design-v14`, published a
 
 All original license terms and third-party notices are preserved verbatim in `LICENSE` and `NOTICE`. Upstream `reference/*.md` playbooks (updated to replace non-free MCP/catalogue references with 100% free open-source CLIs + Playwright MCP and expanded with Native Android Jetpack Compose / Material 3 parity) and `scripts/verify-visual-evidence.mjs` (hardened in `6.2.0-open-source` with anti-cheat SHA-256 collision rejection, `--help`, and QuickTime `.mov` atom validation) are retained with full upstream attribution.
 
+## Open-Source Studio v8.1.0 Release (`8.1.0-open-source`)
+
+Adds zero-dependency automatic Playwright MCP configuration (`@playwright/mcp@latest`) to the interactive installer (`bin/cli.mjs`) when installing the **Full Studio Suite** (`--bundle full`):
+
+- **Automatic Playwright MCP Setup (`bin/cli.mjs`):** Safely creates or merges `"playwright": { "command": "npx", "args": ["-y", "@playwright/mcp@latest"] }` into existing MCP JSON configurations for 9 compatible clients (**Claude Code**, **Cursor**, **Antigravity**, **Gemini CLI**, **Windsurf**, **Cline**, **Roo Code**, **Kilo Code**, and **Trae IDE**) while preserving existing MCP servers, emitting non-blocking warnings on malformed JSON without overwriting files, and printing a final MCP report.
+- **Opt-Out & TUI Control (`--no-mcp`):** Added `--no-mcp` CLI flag and Step 3/3 confirmation prompt in interactive TUI mode; `--bundle core` automatically skips MCP edits.
+- **Expanded Offline Self-Test (`scripts/self-test-suite.mjs`):** Added Check 6 verifying safe JSON merge, preservation of pre-existing `playwright` entries, non-blocking malformed-JSON warnings, `--no-mcp` opt-out, and `--bundle core` skip inside an isolated auto-deleted temp home directory.
+
 ## Open-Source Studio v8.0.0 Major Release (`8.0.0-open-source` — "Modular Zero-Shortcut Suite")
 
 Upgrades the graphics, motion, anti-footprint, and cross-client installer engines across the entire 6-skill modular suite while maintaining 100% portability, zero hardcoded absolute paths, and zero external npm dependencies:

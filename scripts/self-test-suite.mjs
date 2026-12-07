@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Anti UI Slop v8.0.0-open-source ("Modular Zero-Shortcut Suite")
+// Anti UI Slop v8.1.0-open-source ("Modular Zero-Shortcut Suite")
 // 5-Second Offline Self-Test & Clean-VM Verification Suite (Zero Dependencies, 100% Cross-Platform)
 //
 // Usage:
@@ -17,7 +17,7 @@ const SCRIPTS_DIR = path.dirname(THIS_FILE);
 const SKILL_ROOT = path.dirname(SCRIPTS_DIR);
 
 function printHelp() {
-  process.stdout.write(`Anti UI Slop v8.0.0-open-source — Fast Offline Self-Test Suite
+  process.stdout.write(`Anti UI Slop v8.1.0-open-source — Fast Offline Self-Test Suite
 Verifies script & CLI syntax, MANIFEST & 6-skill Markdown link integrity, OLLAMA_SYSTEM_PROMPT.md
 readability, browser probe compilation, --from-palette exact color preservation, Khronos/3D-debug
 & Zero AI Digital Footprint hard bans, positive/negative count-finish linting, and SHA-256
@@ -85,7 +85,7 @@ function runSuite() {
   checks.push(runCheck('2. MANIFEST.json, OLLAMA_SYSTEM_PROMPT.md & 6-skill integrity', () => {
     const manifestPath = path.join(SKILL_ROOT, 'MANIFEST.json');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    assert.equal(manifest.version, '8.0.0-open-source', `Expected MANIFEST version 8.0.0-open-source, got ${manifest.version}`);
+    assert.match(String(manifest.version || ''), /^8\.\d+\.\d+-open-source$/, `Expected MANIFEST version 8.x-open-source, got ${manifest.version}`);
     const corePaths = [
       ...(manifest.playbooks || []),
       ...(manifest.guidance || []),
@@ -114,7 +114,7 @@ function runSuite() {
       const lines = text.trimEnd().split(/\r?\n/).length;
       assert.ok(lines <= 125, `${entry.name}/SKILL.md exceeds 125 lines (${lines})`);
       assert.ok(text.startsWith('---\n') || text.startsWith('---\r\n'), `${entry.name}/SKILL.md missing YAML frontmatter`);
-      assert.match(text, /version:\s*"8\.0\.0-open-source"/, `${entry.name}/SKILL.md missing version: "8.0.0-open-source"`);
+      assert.match(text, /version:\s*"8\.\d+\.\d+-open-source"/, `${entry.name}/SKILL.md missing 8.x-open-source version`);
       const links = checkMarkdownLinks(resolved);
       assert.equal(links.broken.length, 0, `${entry.name}/SKILL.md has broken links: ${links.broken.join(', ')}`);
       skillSummaries.push({ name: entry.name, lines, linksChecked: links.checked });
@@ -347,6 +347,76 @@ function runSuite() {
 
       return { cheatRejectedExit: verifyCheat.status, validAcceptedExit: verifyValid.status };
     }));
+
+    checks.push(runCheck('6. CLI Playwright MCP auto-config merge, preserve, invalid-JSON & --no-mcp', () => {
+      const cliPath = path.join(SKILL_ROOT, 'bin', 'cli.mjs');
+      if (!fs.existsSync(cliPath)) return { skipped: true };
+
+      const fakeHome = path.join(tmpDir, 'fake-home');
+      fs.mkdirSync(path.join(fakeHome, '.claude'), { recursive: true });
+      fs.mkdirSync(path.join(fakeHome, '.cursor'), { recursive: true });
+      fs.mkdirSync(path.join(fakeHome, '.trae'), { recursive: true });
+      fs.mkdirSync(path.join(fakeHome, '.gemini'), { recursive: true });
+      fs.mkdirSync(path.join(fakeHome, '.codeium', 'windsurf'), { recursive: true });
+
+      // 6A. Valid existing Claude config with another MCP server -> must merge playwright cleanly
+      const claudeCfg = path.join(fakeHome, '.claude.json');
+      fs.writeFileSync(claudeCfg, JSON.stringify({
+        theme: 'dark',
+        mcpServers: { customTool: { command: 'node', args: ['tool.js'] } },
+      }, null, 2), 'utf8');
+
+      // 6B. Existing Cursor config with custom playwright entry -> must preserve untouched
+      const cursorCfg = path.join(fakeHome, '.cursor', 'mcp.json');
+      fs.writeFileSync(cursorCfg, JSON.stringify({
+        mcpServers: { playwright: { command: 'custom-pw', args: ['--headless'] } },
+      }, null, 2), 'utf8');
+
+      // 6C. Corrupted Trae config -> must emit non-blocking warning and leave file untouched
+      const traeCfg = path.join(fakeHome, '.trae', 'mcp.json');
+      const badJsonRaw = '{ "mcpServers": { broken';
+      fs.writeFileSync(traeCfg, badJsonRaw, 'utf8');
+
+      const fakeEnv = {
+        ...process.env,
+        HOME: fakeHome,
+        USERPROFILE: fakeHome,
+        APPDATA: path.join(fakeHome, 'AppData', 'Roaming'),
+        NO_COLOR: '1',
+      };
+
+      const runFull = spawnSync(process.execPath, [
+        cliPath, '--yes', '--bundle', 'full', '--target', 'claude,cursor,trae', '--no-color',
+      ], { encoding: 'utf8', env: fakeEnv });
+      assert.equal(runFull.status, 0, `CLI full MCP install failed: ${runFull.stderr}\n${runFull.stdout}`);
+      assert.match(runFull.stdout, /\[WARN\].*Trae IDE/);
+
+      const claudeAfter = JSON.parse(fs.readFileSync(claudeCfg, 'utf8'));
+      assert.equal(claudeAfter.theme, 'dark');
+      assert.deepEqual(claudeAfter.mcpServers.customTool, { command: 'node', args: ['tool.js'] });
+      assert.deepEqual(claudeAfter.mcpServers.playwright, { command: 'npx', args: ['-y', '@playwright/mcp@latest'] });
+
+      const cursorAfter = JSON.parse(fs.readFileSync(cursorCfg, 'utf8'));
+      assert.deepEqual(cursorAfter.mcpServers.playwright, { command: 'custom-pw', args: ['--headless'] });
+
+      assert.equal(fs.readFileSync(traeCfg, 'utf8'), badJsonRaw, 'Malformed JSON must not be overwritten');
+
+      // 6D. --no-mcp opt-out on Gemini CLI -> must NOT create ~/.gemini/settings.json
+      const runNoMcp = spawnSync(process.execPath, [
+        cliPath, '--yes', '--bundle', 'full', '--no-mcp', '--target', 'gemini', '--no-color',
+      ], { encoding: 'utf8', env: fakeEnv });
+      assert.equal(runNoMcp.status, 0, `CLI --no-mcp failed: ${runNoMcp.stderr}`);
+      assert.equal(fs.existsSync(path.join(fakeHome, '.gemini', 'settings.json')), false);
+
+      // 6E. --bundle core on Windsurf -> must NOT create mcp_config.json
+      const runCore = spawnSync(process.execPath, [
+        cliPath, '--yes', '--bundle', 'core', '--target', 'windsurf', '--no-color',
+      ], { encoding: 'utf8', env: fakeEnv });
+      assert.equal(runCore.status, 0, `CLI --bundle core failed: ${runCore.stderr}`);
+      assert.equal(fs.existsSync(path.join(fakeHome, '.codeium', 'windsurf', 'mcp_config.json')), false);
+
+      return { claudeMerged: true, cursorPreserved: true, traeWarnNonBlocking: true, noMcpSkipped: true, coreSkipped: true };
+    }));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -376,7 +446,7 @@ const result = runSuite();
 if (asJson) {
   console.log(JSON.stringify(result, null, 2));
 } else {
-  console.log('=== Anti UI Slop v8.0.0-open-source — Self-Test Suite ===');
+  console.log('=== Anti UI Slop v8.1.0-open-source — Self-Test Suite ===');
   for (const c of result.checks) {
     console.log(`[${c.ok ? 'PASS' : 'FAIL'}] ${c.name} (${c.ms}ms)`);
     if (!c.ok) console.error(`       Error: ${c.error}`);

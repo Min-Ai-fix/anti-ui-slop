@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Anti UI Slop v8.0.0-open-source ("Modular Zero-Shortcut Suite")
+// Anti UI Slop v8.1.0-open-source ("Modular Zero-Shortcut Suite")
 // Zero-Dependency Interactive Terminal Installer (Node >= 18, Windows / macOS / Linux)
-// Supports 15 AI Coding Clients & Local Environments (including Local Ollama Bridge)
+// Supports 15 AI Coding Clients & Local Environments (incl. Ollama Bridge + Playwright MCP Auto-Config)
 //
 // Usage:
-//   npx github:Min-Ai-fix/anti-ui-slop
+//   npx anti-ui-slop
+//   npx --allow-git=all github:Min-Ai-fix/anti-ui-slop
 //   npm i -g anti-ui-slop && anti-ui-slop
 //   node bin/cli.mjs [--yes] [--scope general|exclusive] [--bundle full|core]
-//                    [--target claude,cursor,ollama,...] [--dir <path>] [--dry-run] [--no-color] [--help]
+//                    [--target claude,cursor,ollama,...] [--dir <path>]
+//                    [--no-mcp] [--dry-run] [--no-color] [--help]
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,7 +20,12 @@ import { fileURLToPath } from 'node:url';
 
 const THIS_FILE = fileURLToPath(import.meta.url);
 const REPO_ROOT = path.dirname(path.dirname(THIS_FILE));
-const VERSION = '8.0.0-open-source';
+const VERSION = '8.1.0-open-source';
+
+const PLAYWRIGHT_MCP_SERVER = Object.freeze({
+  command: 'npx',
+  args: ['-y', '@playwright/mcp@latest'],
+});
 
 const SIBLING_SKILLS = [
   { name: 'ui-url-cloner', desc: '1:1 Live URL Cloning (Exact Colors, Structure & Motion)' },
@@ -72,6 +79,25 @@ function makePalette(useColor) {
   };
 }
 
+function normalizePath(p) {
+  const full = path.resolve(p).replace(/[\\/]+$/, '');
+  return process.platform === 'win32' ? full.toLowerCase() : full;
+}
+
+function getVsCodeGlobalStorageDir(homeDir) {
+  if (process.platform === 'win32') {
+    const envAppData = process.env.APPDATA;
+    const useEnvAppData = envAppData
+      && normalizePath(envAppData).startsWith(normalizePath(homeDir));
+    const appData = useEnvAppData ? envAppData : path.join(homeDir, 'AppData', 'Roaming');
+    return path.join(appData, 'Code', 'User', 'globalStorage');
+  }
+  if (process.platform === 'darwin') {
+    return path.join(homeDir, 'Library', 'Application Support', 'Code', 'User', 'globalStorage');
+  }
+  return path.join(homeDir, '.config', 'Code', 'User', 'globalStorage');
+}
+
 function detectLocalOllama(homeDir) {
   const hasOllamaDir = fs.existsSync(path.join(homeDir, '.ollama'));
   let cliVersion = null;
@@ -99,18 +125,23 @@ function detectLocalOllama(homeDir) {
 }
 
 function getClientCatalog(homeDir, ollamaStatus) {
+  const vsCodeStorage = getVsCodeGlobalStorageDir(homeDir);
   return [
     {
       id: 'claude',
       name: 'Claude Code',
       detectDirs: [path.join(homeDir, '.claude')],
       skillDirs: [path.join(homeDir, '.claude', 'skills')],
+      mcpConfigCandidates: [path.join(homeDir, '.claude.json')],
+      mcpConfigDefault: path.join(homeDir, '.claude.json'),
     },
     {
       id: 'cursor',
       name: 'Cursor',
       detectDirs: [path.join(homeDir, '.cursor')],
       skillDirs: [path.join(homeDir, '.cursor', 'skills')],
+      mcpConfigCandidates: [path.join(homeDir, '.cursor', 'mcp.json')],
+      mcpConfigDefault: path.join(homeDir, '.cursor', 'mcp.json'),
     },
     {
       id: 'antigravity',
@@ -123,12 +154,19 @@ function getClientCatalog(homeDir, ollamaStatus) {
         path.join(homeDir, '.gemini', 'antigravity', 'skills'),
         path.join(homeDir, '.gemini', 'config', 'skills'),
       ],
+      mcpConfigCandidates: [
+        path.join(homeDir, '.gemini', 'config', 'mcp_config.json'),
+        path.join(homeDir, '.gemini', 'antigravity', 'mcp_config.json'),
+      ],
+      mcpConfigDefault: path.join(homeDir, '.gemini', 'config', 'mcp_config.json'),
     },
     {
       id: 'gemini',
       name: 'Gemini CLI',
       detectDirs: [path.join(homeDir, '.gemini')],
       skillDirs: [path.join(homeDir, '.gemini', 'skills')],
+      mcpConfigCandidates: [path.join(homeDir, '.gemini', 'settings.json')],
+      mcpConfigDefault: path.join(homeDir, '.gemini', 'settings.json'),
     },
     {
       id: 'codex',
@@ -141,6 +179,8 @@ function getClientCatalog(homeDir, ollamaStatus) {
       name: 'Windsurf',
       detectDirs: [path.join(homeDir, '.codeium', 'windsurf')],
       skillDirs: [path.join(homeDir, '.codeium', 'windsurf', 'skills')],
+      mcpConfigCandidates: [path.join(homeDir, '.codeium', 'windsurf', 'mcp_config.json')],
+      mcpConfigDefault: path.join(homeDir, '.codeium', 'windsurf', 'mcp_config.json'),
     },
     {
       id: 'copilot',
@@ -151,20 +191,44 @@ function getClientCatalog(homeDir, ollamaStatus) {
     {
       id: 'cline',
       name: 'Cline',
-      detectDirs: [path.join(homeDir, '.cline')],
+      detectDirs: [
+        path.join(homeDir, '.cline'),
+        path.join(vsCodeStorage, 'saoudrizwan.claude-dev'),
+      ],
       skillDirs: [path.join(homeDir, '.cline', 'skills')],
+      mcpConfigCandidates: [
+        path.join(homeDir, '.cline', 'data', 'settings', 'cline_mcp_settings.json'),
+        path.join(vsCodeStorage, 'saoudrizwan.claude-dev', 'settings', 'cline_mcp_settings.json'),
+      ],
+      mcpConfigDefault: path.join(homeDir, '.cline', 'data', 'settings', 'cline_mcp_settings.json'),
     },
     {
       id: 'roo',
       name: 'Roo Code',
-      detectDirs: [path.join(homeDir, '.roo')],
+      detectDirs: [
+        path.join(homeDir, '.roo'),
+        path.join(vsCodeStorage, 'rooveterinaryinc.roo-cline'),
+      ],
       skillDirs: [path.join(homeDir, '.roo', 'skills')],
+      mcpConfigCandidates: [
+        path.join(vsCodeStorage, 'rooveterinaryinc.roo-cline', 'settings', 'mcp_settings.json'),
+        path.join(homeDir, '.roo', 'mcp.json'),
+      ],
+      mcpConfigDefault: path.join(homeDir, '.roo', 'mcp.json'),
     },
     {
       id: 'kilocode',
       name: 'Kilo Code',
-      detectDirs: [path.join(homeDir, '.kilocode')],
+      detectDirs: [
+        path.join(homeDir, '.kilocode'),
+        path.join(vsCodeStorage, 'kilocode.kilo-code'),
+      ],
       skillDirs: [path.join(homeDir, '.kilocode', 'skills')],
+      mcpConfigCandidates: [
+        path.join(vsCodeStorage, 'kilocode.kilo-code', 'settings', 'mcp_settings.json'),
+        path.join(homeDir, '.kilocode', 'mcp.json'),
+      ],
+      mcpConfigDefault: path.join(homeDir, '.kilocode', 'mcp.json'),
     },
     {
       id: 'opencode',
@@ -190,6 +254,8 @@ function getClientCatalog(homeDir, ollamaStatus) {
       name: 'Trae IDE',
       detectDirs: [path.join(homeDir, '.trae')],
       skillDirs: [path.join(homeDir, '.trae', 'skills')],
+      mcpConfigCandidates: [path.join(homeDir, '.trae', 'mcp.json')],
+      mcpConfigDefault: path.join(homeDir, '.trae', 'mcp.json'),
     },
     {
       id: 'aider',
@@ -206,8 +272,131 @@ function getClientCatalog(homeDir, ollamaStatus) {
   });
 }
 
+function resolveClientMcpPaths(client) {
+  const candidates = client.mcpConfigCandidates || [];
+  if (!candidates.length) return [];
+  const existing = candidates.filter((p) => fs.existsSync(p));
+  if (existing.length > 0) return existing;
+  const withParent = candidates.find((p) => fs.existsSync(path.dirname(p)));
+  if (withParent) return [withParent];
+  return [client.mcpConfigDefault || candidates[0]];
+}
+
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+function mergePlaywrightMcpConfig(configPath, dryRun) {
+  const entry = { command: PLAYWRIGHT_MCP_SERVER.command, args: [...PLAYWRIGHT_MCP_SERVER.args] };
+  try {
+    if (!fs.existsSync(configPath)) {
+      const payload = `${JSON.stringify({ mcpServers: { playwright: entry } }, null, 2)}\n`;
+      if (dryRun) {
+        return { path: configPath, status: 'dry-run', action: 'create', message: 'Would create MCP config with playwright' };
+      }
+      fs.mkdirSync(path.dirname(configPath), { recursive: true });
+      fs.writeFileSync(configPath, payload, 'utf8');
+      return { path: configPath, status: 'created', action: 'create', message: 'Created MCP config with @playwright/mcp@latest' };
+    }
+
+    const raw = fs.readFileSync(configPath, 'utf8').replace(/^\uFEFF/, '');
+    let parsed;
+    if (!raw.trim()) {
+      parsed = {};
+    } else {
+      try {
+        parsed = JSON.parse(raw);
+      } catch (err) {
+        return {
+          path: configPath,
+          status: 'warn',
+          action: 'skip',
+          message: `Invalid JSON (${err.message}) — skipped without modifying file`,
+        };
+      }
+    }
+
+    if (!isPlainObject(parsed)) {
+      return {
+        path: configPath,
+        status: 'warn',
+        action: 'skip',
+        message: 'Root JSON value is not an object — skipped without modifying file',
+      };
+    }
+
+    if (parsed.mcpServers !== undefined && !isPlainObject(parsed.mcpServers)) {
+      return {
+        path: configPath,
+        status: 'warn',
+        action: 'skip',
+        message: '"mcpServers" is not a JSON object — skipped without modifying file',
+      };
+    }
+
+    const servers = parsed.mcpServers ? { ...parsed.mcpServers } : {};
+    if (Object.prototype.hasOwnProperty.call(servers, 'playwright')) {
+      return {
+        path: configPath,
+        status: 'exists',
+        action: 'preserve',
+        message: 'playwright MCP already configured — preserved existing entry',
+      };
+    }
+
+    const updated = { ...parsed, mcpServers: { ...servers, playwright: entry } };
+    if (dryRun) {
+      return { path: configPath, status: 'dry-run', action: 'merge', message: 'Would merge playwright into existing mcpServers' };
+    }
+    fs.writeFileSync(configPath, `${JSON.stringify(updated, null, 2)}\n`, 'utf8');
+    return { path: configPath, status: 'merged', action: 'merge', message: 'Merged @playwright/mcp@latest into existing mcpServers' };
+  } catch (err) {
+    return {
+      path: configPath,
+      status: 'warn',
+      action: 'skip',
+      message: `Unable to update config (${err?.message || err}) — skipped safely`,
+    };
+  }
+}
+
+function configurePlaywrightMcp(mcpTargets, dryRun, c) {
+  console.log('');
+  console.log(c.bold('Playwright MCP Auto-Configuration (@playwright/mcp@latest):'));
+  const seen = new Set();
+  const results = [];
+
+  for (const item of mcpTargets) {
+    const norm = normalizePath(item.configPath);
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+
+    const res = mergePlaywrightMcpConfig(item.configPath, dryRun);
+    results.push({ clientName: item.clientName, ...res });
+    const displayPath = res.path.replace(os.homedir(), '~');
+
+    if (res.status === 'created' || res.status === 'merged') {
+      console.log(`  ${c.brightGreen('[OK]')} ${c.bold(item.clientName)} ${c.dim(`(${displayPath})`)} — ${res.message}`);
+    } else if (res.status === 'exists') {
+      console.log(`  ${c.yellow('[SKIP]')} ${c.bold(item.clientName)} ${c.dim(`(${displayPath})`)} — ${res.message}`);
+    } else if (res.status === 'dry-run') {
+      console.log(`  ${c.cyan('[DRY-RUN]')} ${c.bold(item.clientName)} ${c.dim(`(${displayPath})`)} — ${res.message}`);
+    } else {
+      console.log(`  ${c.brightYellow('[WARN]')} ${c.bold(item.clientName)} ${c.dim(`(${displayPath})`)} — ${res.message}`);
+    }
+  }
+
+  const configured = results.filter((r) => r.status === 'created' || r.status === 'merged' || r.status === 'dry-run').length;
+  const preserved = results.filter((r) => r.status === 'exists').length;
+  const warnings = results.filter((r) => r.status === 'warn').length;
+  console.log(
+    `  ${c.dim(`MCP report: ${configured} configured · ${preserved} already present · ${warnings} warning(s)`)}`
+  );
+  return { results, configured, preserved, warnings };
+}
+
 function buildFallbackOllamaPrompt() {
-  return `# Anti UI Slop v8.0.0 — Compact Local LLM System Prompt (Ollama / Open WebUI / Continue.dev)
+  return `# Anti UI Slop v8.1.0 — Compact Local LLM System Prompt (Ollama / Open WebUI / Continue.dev)
 
 - First-Viewport Knockout: intentional polarity, strong focal visual, zero lazy 2x2 AI hero boxes.
 - Color & Type: 60-30-10 OKLCH ladder (--surface-0..4), WCAG >= 7:1 ink / >= 4.5:1 muted & CTA, 11px WebKit + Firefox thin scrollbar, multilingual 1.04-1.10 leading, exact --from-palette color lock.
@@ -237,6 +426,7 @@ function parseArgs(argv) {
     bundle: null,
     targets: [],
     dir: null,
+    noMcp: false,
     dryRun: false,
     noColor: Boolean(process.env.NO_COLOR),
     help: false,
@@ -246,6 +436,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--help' || a === '-h') opts.help = true;
     else if (a === '--yes' || a === '-y') opts.yes = true;
+    else if (a === '--no-mcp') opts.noMcp = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--no-color') opts.noColor = true;
     else if (a === '--scope') {
@@ -287,29 +478,33 @@ function parseArgs(argv) {
 }
 
 function printHelp(c) {
-  console.log(`${c.bold(c.brightCyan('Anti UI Slop v8.0.0'))} ${c.dim('— Modular Zero-Shortcut Studio Installer (15 Clients + Ollama)')}
+  console.log(`${c.bold(c.brightCyan('Anti UI Slop v8.1.0'))} ${c.dim('— Modular Zero-Shortcut Studio Installer (15 Clients + Playwright MCP)')}
 
 ${c.bold('Usage:')}
-  npx github:Min-Ai-fix/anti-ui-slop [options]
+  npx anti-ui-slop [options]
+  npx --allow-git=all github:Min-Ai-fix/anti-ui-slop [options]
   npm i -g anti-ui-slop && anti-ui-slop [options]
   node bin/cli.mjs [options]
 
 ${c.bold('Options:')}
   --yes, -y                  Non-interactive mode (uses supplied flags or recommended defaults)
   --scope <general|exclusive> Install for all detected clients (general) or chosen clients (exclusive)
-  --bundle <full|core>       full = Core + 5 modular skills + 8 CLI scripts + OLLAMA_SYSTEM_PROMPT.md (default)
+  --bundle <full|core>       full = Core + 5 modular skills + 8 CLI scripts + OLLAMA_SYSTEM_PROMPT.md
+                                    + auto-configured @playwright/mcp for compatible clients (default)
                              core = Core Web/SaaS/Redesign skill + CLI scripts + OLLAMA_SYSTEM_PROMPT.md
   --target <list>            Comma-separated clients (15 supported):
                              claude,cursor,antigravity,gemini,codex,windsurf,copilot,
                              cline,roo,kilocode,opencode,continue (alias: ollama),zed,trae,aider
   --dir <path>               Install directly into a custom skills root directory (ideal for CI/VM)
+  --no-mcp                   Skip automatic @playwright/mcp configuration when installing Full Studio Suite
   --dry-run                  Simulate installation without writing files; run read-only health check
   --no-color                 Disable ANSI terminal colors
   --help, -h                 Show this help
 
 ${c.bold('Examples:')}
-  node bin/cli.mjs
+  npx anti-ui-slop
   node bin/cli.mjs --yes --bundle full --target claude,cursor,ollama
+  node bin/cli.mjs --yes --bundle full --no-mcp --target claude
   node bin/cli.mjs --yes --bundle full --dir ./_tmp_cli_test
   node bin/cli.mjs --yes --dry-run`);
 }
@@ -322,7 +517,7 @@ function printBanner(c) {
   console.log(
     c.brightCyan('│')
     + '  '
-    + c.bold(c.white('Anti UI Slop v8.0.0'))
+    + c.bold(c.white('Anti UI Slop v8.1.0'))
     + c.dim(' — ')
     + c.brightGreen('Modular Zero-Shortcut Studio Installer')
     + '        '
@@ -331,7 +526,7 @@ function printBanner(c) {
   console.log(
     c.brightCyan('│')
     + '  '
-    + c.dim('Zero-dep TUI · 15 Clients + Ollama · OKLCH · 3D · Hand-Drawn · QA   ')
+    + c.dim('Zero-dep TUI · 15 Clients · Playwright MCP · Ollama · OKLCH · QA    ')
     + c.brightCyan('│')
   );
   console.log(c.brightCyan(bot));
@@ -348,17 +543,13 @@ function printDetectedClients(clients, ollamaStatus, c) {
     const targetPreview = cl.skillDirs
       .map((d) => d.replace(os.homedir(), '~'))
       .join(' + ');
+    const mcpTag = cl.mcpConfigCandidates?.length ? c.cyan(' [MCP]') : '';
     const extraNote = cl.isOllamaBridge && ollamaStatus.detected
       ? c.brightYellow(` [Ollama${ollamaStatus.cliVersion ? `: ${ollamaStatus.cliVersion}` : ' ~/.ollama'}]`)
       : '';
-    console.log(`  ${num} ${c.bold(padded)} ${badge} ${c.dim(targetPreview)}${extraNote}`);
+    console.log(`  ${num} ${c.bold(padded)} ${badge} ${c.dim(targetPreview)}${mcpTag}${extraNote}`);
   });
   console.log('');
-}
-
-function normalizePath(p) {
-  const full = path.resolve(p).replace(/[\\/]+$/, '');
-  return process.platform === 'win32' ? full.toLowerCase() : full;
 }
 
 function resolveSiblingSource(modName) {
@@ -480,7 +671,7 @@ function runHealthCheck(checkRoot, bundle, dryRun, c) {
   return { scriptsVerified: mjsFiles.length, skillsVerified: skillCount, coreDir, ollamaPromptPath };
 }
 
-function printHappyCelebration(summary, bundle, dryRun, targetEntries, ollamaStatus, c) {
+function printHappyCelebration(summary, bundle, dryRun, targetEntries, ollamaStatus, mcpReport, c) {
   console.log('');
   console.log(c.brightCyan('      ╔══════════════════════════════╗'));
   console.log(c.brightCyan('      ║') + c.bold(c.brightGreen('   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ')) + c.brightCyan('║'));
@@ -491,15 +682,18 @@ function printHappyCelebration(summary, bundle, dryRun, targetEntries, ollamaSta
   console.log(c.brightCyan('      ╚══════════════════════════════╝'));
   console.log('');
   const statusWord = dryRun ? 'Dry-run verified cleanly (0 files modified)' : 'Installation complete';
+  const mcpSummaryPart = mcpReport
+    ? ` · ${c.white(`${mcpReport.configured + mcpReport.preserved} MCP config(s)`)}`
+    : '';
   console.log(
     c.bold(c.brightGreen(`✓ ${statusWord}!`))
     + ` ${c.white(`${summary.skillsVerified} skill(s)`)} · `
     + `${c.white(`${summary.scriptsVerified} CLI scripts`)} · `
-    + `${c.white(`${targetEntries.length} target root(s)`)}`
+    + `${c.white(`${targetEntries.length} target root(s)`)}${mcpSummaryPart}`
   );
   console.log('');
   console.log(c.bold('Ready-to-use commands in your AI coding agent:'));
-  console.log(`  ${c.brightCyan('/anti-ui-slop')}       ${c.dim('Web, SaaS & Brownfield Redesign core (v8.0.0)')}`);
+  console.log(`  ${c.brightCyan('/anti-ui-slop')}       ${c.dim('Web, SaaS & Brownfield Redesign core (v8.1.0)')}`);
   if (bundle === 'full') {
     console.log(`  ${c.brightCyan('/ui-url-cloner')}      ${c.dim('Clone exact 1:1 colors, structure & animations from any URL')}`);
     console.log(`  ${c.brightCyan('/ui-3d-spline')}       ${c.dim('Interactive 3D stages, Spline Viewer & subject-matched .glb')}`);
@@ -551,12 +745,13 @@ async function main() {
   let scope = opts.scope || (opts.targets.length > 0 ? 'exclusive' : 'general');
   let bundle = opts.bundle || 'full';
   let selectedClientIds = [...opts.targets];
+  let configureMcp = !opts.noMcp;
 
   if (interactive) {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
     try {
       if (!opts.scope && !opts.targets.length) {
-        console.log(c.bold('Step 1/2 — Installation Scope:'));
+        console.log(c.bold('Step 1/3 — Installation Scope:'));
         console.log(`  ${c.cyan('1)')} ${c.bold('General')}   — Install for all detected / standard AI coding clients ${c.brightGreen('[Recommended]')}`);
         console.log(`  ${c.cyan('2)')} ${c.bold('Exclusive')} — Select one or more specific clients from the 15 supported`);
         const sAns = await promptChoice(rl, `\n${c.brightCyan('Choose scope [1-2] (default 1):')} `, '1');
@@ -569,7 +764,8 @@ async function main() {
         clients.forEach((cl, i) => {
           const rawMark = (cl.installed ? '[INSTALLED]' : '[not found]').padEnd(13, ' ');
           const mark = cl.installed ? c.brightGreen(rawMark) : c.dim(rawMark);
-          console.log(`  ${c.cyan(`${String(i + 1).padStart(2, ' ')})`)} ${cl.name.padEnd(22, ' ')} ${mark}`);
+          const mcpHint = cl.mcpConfigCandidates?.length ? c.cyan('[MCP]') : '';
+          console.log(`  ${c.cyan(`${String(i + 1).padStart(2, ' ')})`)} ${cl.name.padEnd(22, ' ')} ${mark} ${mcpHint}`);
         });
         const defaultIdx = clients
           .map((cl, i) => (cl.installed ? String(i + 1) : null))
@@ -593,9 +789,9 @@ async function main() {
       }
 
       if (!opts.bundle) {
-        console.log(c.bold('Step 2/2 — Package Bundle:'));
+        console.log(c.bold('Step 2/3 — Package Bundle:'));
         console.log(
-          `  ${c.cyan('1)')} ${c.bold('Full Studio Suite')} ${c.brightGreen('[Strongly Recommended]')} — Core + all 5 modular skills (3D/Spline, URL Cloner, QA Gate, Native Mobile, Diagrams/Slides) + 8 CLI scripts + OLLAMA_SYSTEM_PROMPT.md`
+          `  ${c.cyan('1)')} ${c.bold('Full Studio Suite')} ${c.brightGreen('[Strongly Recommended]')} — Core + 5 modular skills + 8 CLI scripts + OLLAMA_SYSTEM_PROMPT.md + auto Playwright MCP`
         );
         console.log(
           `  ${c.cyan('2)')} ${c.bold('Core Only')} — Lightweight Web/SaaS/Redesign skill + core CLI scripts + OLLAMA_SYSTEM_PROMPT.md`
@@ -604,13 +800,34 @@ async function main() {
         bundle = bAns === '2' || /^c/i.test(bAns) ? 'core' : 'full';
         console.log('');
       }
+
+      if (bundle === 'full' && !opts.noMcp) {
+        console.log(c.bold('Step 3/3 — Playwright MCP Auto-Configuration:'));
+        console.log(
+          `  ${c.dim('Safely merges')} ${c.white('"playwright": { "command": "npx", "args": ["-y", "@playwright/mcp@latest"] }')}`
+        );
+        console.log(
+          `  ${c.dim('into compatible client JSON configs (preserving existing MCP servers; pass --no-mcp to skip).')}`
+        );
+        const mAns = await promptChoice(rl, `\n${c.brightCyan('Auto-configure @playwright/mcp for compatible clients? [Y/n] (default Y):')} `, 'Y');
+        configureMcp = !/^n/i.test(mAns);
+        console.log('');
+      }
     } finally {
       rl.close();
     }
   }
 
-  // Resolve final deduplicated target skill root directories
+  configureMcp = bundle === 'full' && configureMcp && !opts.noMcp;
+
+  // Resolve final deduplicated target skill root directories and targeted client objects
   const targetEntries = [];
+  const selectedClients = [];
+  const addClient = (cl) => {
+    if (!selectedClients.some((item) => item.id === cl.id)) {
+      selectedClients.push(cl);
+    }
+  };
   const addRoot = (dir, flags = {}) => {
     const full = path.resolve(dir);
     const existing = targetEntries.find((e) => normalizePath(e.dir) === normalizePath(full));
@@ -635,6 +852,7 @@ async function main() {
         throw new Error(`Unknown client "${id}". Valid targets: ${[...validIds, 'ollama'].join(', ')}`);
       }
       const cl = clients.find((item) => item.id === id);
+      addClient(cl);
       for (const d of cl.skillDirs) {
         addRoot(d, { isOllamaBridge: cl.isOllamaBridge, isAider: cl.isAider });
       }
@@ -646,21 +864,31 @@ async function main() {
     const detected = clients.filter((cl) => cl.installed);
     if (detected.length > 0) {
       for (const cl of detected) {
+        addClient(cl);
         for (const d of cl.skillDirs) {
           addRoot(d, { isOllamaBridge: cl.isOllamaBridge, isAider: cl.isAider });
         }
       }
     } else {
       console.log(c.yellow('No existing AI client folders detected — defaulting to ~/.claude/skills and ~/.gemini/config/skills.'));
+      const defaultClaude = clients.find((cl) => cl.id === 'claude');
+      const defaultAntigravity = clients.find((cl) => cl.id === 'antigravity');
+      if (defaultClaude) addClient(defaultClaude);
+      if (defaultAntigravity) addClient(defaultAntigravity);
       addRoot(path.join(homeDir, '.claude', 'skills'));
       addRoot(path.join(homeDir, '.gemini', 'config', 'skills'));
     }
   }
 
+  const mcpModeLabel = bundle !== 'full'
+    ? c.dim('skipped (core bundle)')
+    : (configureMcp ? c.brightGreen('auto (@playwright/mcp)') : c.yellow('disabled (--no-mcp)'));
+
   console.log(
     `${c.bold('Configuration:')} `
     + `scope=${c.cyan(opts.dir ? 'custom-dir' : scope)} | `
     + `bundle=${c.brightGreen(bundle)} | `
+    + `mcp=${mcpModeLabel} | `
     + `mode=${opts.dryRun ? c.yellow('DRY-RUN') : c.brightGreen('INSTALL')} | `
     + `version=${c.dim(VERSION)}`
   );
@@ -670,8 +898,33 @@ async function main() {
     installToRoot(entry, bundle, opts.dryRun, c);
   }
 
+  // Auto-configure @playwright/mcp@latest for Full Studio Suite when enabled
+  let mcpReport = null;
+  if (configureMcp) {
+    const mcpTargets = [];
+    if (opts.dir) {
+      mcpTargets.push({
+        clientName: 'Custom Directory (portable MCP)',
+        configPath: path.join(opts.dir, 'mcp_config.json'),
+      });
+    } else {
+      for (const cl of selectedClients) {
+        for (const configPath of resolveClientMcpPaths(cl)) {
+          mcpTargets.push({ clientName: cl.name, configPath });
+        }
+      }
+    }
+    if (mcpTargets.length > 0) {
+      mcpReport = configurePlaywrightMcp(mcpTargets, opts.dryRun, c);
+    } else {
+      console.log('');
+      console.log(c.bold('Playwright MCP Auto-Configuration:'));
+      console.log(`  ${c.dim('[INFO] No MCP-compatible JSON clients among selected targets (skipped cleanly).')}`);
+    }
+  }
+
   const summary = runHealthCheck(targetEntries[0].dir, bundle, opts.dryRun, c);
-  printHappyCelebration(summary, bundle, opts.dryRun, targetEntries, ollamaStatus, c);
+  printHappyCelebration(summary, bundle, opts.dryRun, targetEntries, ollamaStatus, mcpReport, c);
 }
 
 main().catch((err) => {

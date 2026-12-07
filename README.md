@@ -1,4 +1,4 @@
-# anti-ui-slop (`v8.0.0-open-source`)
+# anti-ui-slop (`v8.1.0-open-source`)
 
 [![npm](https://img.shields.io/npm/v/anti-ui-slop)](https://www.npmjs.com/package/anti-ui-slop)
 
@@ -24,7 +24,7 @@ npx anti-ui-slop
 npx skills add Min-Ai-fix/anti-ui-slop
 ```
 
-Auto-detects **15 installed AI coding clients & local environments**, lets you pick **General** (all detected clients) or **Exclusive** (specific clients) and **Full Studio Suite** or **Core Only**, copies the skills side-by-side along with `OLLAMA_SYSTEM_PROMPT.md`, and runs an automatic Node syntax + readability health check:
+Auto-detects **15 installed AI coding clients & local environments**, lets you pick **General** (all detected clients) or **Exclusive** (specific clients) and **Full Studio Suite** or **Core Only**, copies the skills side-by-side along with `OLLAMA_SYSTEM_PROMPT.md`, **automatically configures `@playwright/mcp@latest`** for compatible clients in Full Studio Suite mode (pass `--no-mcp` to skip), and runs an automatic Node syntax + readability health check:
 
 | # | Client / Environment | CLI `--target` ID | Default Install Path |
 | ---: | --- | --- | --- |
@@ -44,6 +44,19 @@ Auto-detects **15 installed AI coding clients & local environments**, lets you p
 | 14 | **Trae IDE** | `trae` | `~/.trae/skills` |
 | 15 | **Aider** | `aider` | `~/.aider/skills` *(prints `.aider.conf.yml` `read:` snippet)* |
 
+### Automatic Playwright MCP Setup (Full Studio Suite Only)
+
+When you install the **Full Studio Suite** (`--bundle full`, default), `bin/cli.mjs` safely merges the standard stdio `@playwright/mcp@latest` server into existing MCP JSON configs for **9 compatible clients** (**Claude Code**, **Cursor**, **Antigravity**, **Gemini CLI**, **Windsurf**, **Cline**, **Roo Code**, **Kilo Code**, and **Trae IDE**):
+
+```json
+"playwright": {
+  "command": "npx",
+  "args": ["-y", "@playwright/mcp@latest"]
+}
+```
+
+Existing MCP servers and any custom `playwright` entry are preserved untouched. If a config file contains invalid JSON, the installer logs a non-blocking warning and skips it without overwriting the file. Pass `--no-mcp` (or choose `n` at Step 3/3 in the interactive TUI, or select `--bundle core`) to skip MCP configuration completely.
+
 ### Global CLI or Cloned Repo (Interactive or CI / VM Non-Interactive)
 
 ```sh
@@ -57,6 +70,7 @@ node bin/cli.mjs
 
 # Non-interactive CI / clean-VM examples
 node bin/cli.mjs --yes --bundle full --target claude,cursor,ollama
+node bin/cli.mjs --yes --bundle full --no-mcp --target claude
 node bin/cli.mjs --yes --bundle full --dir ./.agent/skills
 
 # Verify everything offline in ~1s
@@ -90,7 +104,9 @@ In **v8.0.0 ("Modular Zero-Shortcut Suite")**, the suite stays split into **6 co
 | `ui-native-mobile` | Native Android (Jetpack Compose / M3) & iOS / visionOS (SwiftUI / HIG) | 75 |
 | `ui-diagrams-slides` | Editorial (`4px` grid) & Hand-Drawn (`--style hand-drawn` / `.excalidraw` v2) diagrams + `16:9` decks | 67 |
 
-### What's New in `v8.0.0-open-source`
+### What's New in `v8.0–v8.1`
+
+- **Automatic Playwright MCP Configuration (`v8.1.0`):** Installing the **Full Studio Suite** via `npx anti-ui-slop` safely merges `@playwright/mcp@latest` into existing MCP JSON configs across 9 compatible clients (Claude Code, Cursor, Antigravity, Gemini CLI, Windsurf, Cline, Roo Code, Kilo Code, Trae) with zero external npm dependencies, non-blocking malformed-JSON safety, and `--no-mcp` opt-out.
 
 - **Hand-Drawn Sketch Diagrams (`--style hand-drawn` + `.excalidraw` v2 JSON):** Alongside the crisp `4px`-grid orthogonal diagram engine, `ui-diagrams-slides` now supports organic hand-drawn inline SVGs (double-pass rough stroke helper, zero external runtime dependencies, `<title>`/`<desc>` a11y) and valid `.excalidraw` v2 JSON export.
 - **Studio GSAP & Motion Choreography:** `references/cinematic-motion-engine.md` adds deterministic `gsap.context()` / `gsap.matchMedia()` cleanup (`ctx.revert()`), `ScrollTrigger.batch()` staggered grids, and `Flip.getState()` / `Flip.from()` layout transitions. `references/shader-and-framer-craft.md` adds `motion/react` `<LayoutGroup>` + `layoutId`, `<AnimatePresence mode="popLayout" initial={false}>`, calibrated spring physics, `useScroll` + `useTransform` + `useSpring`, and `useReducedMotion()`.
