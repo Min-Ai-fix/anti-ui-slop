@@ -115,7 +115,7 @@ Most UI skills for coding agents are static prompt checklists: once the context 
 
 ## 1-Prompt Real-World Benchmarks (Zero Cherry-Picking)
 
-Every project below was built from a **single prompt**, verified end-to-end with `count-finish.mjs`, `dom-audit-probe.mjs`, browser screenshots inspected via `read_file`, and a verified SHA-256 `visual-evidence.json` receipt (`0` unresolved findings). Benchmarks 1–3 were generated on **`v7.0.0`**; Benchmark 4 was generated on **`v8.0.0`**.
+Every project below was built from a **single prompt** using **Gemini 4 Neon Extra High**, verified end-to-end with `count-finish.mjs`, `dom-audit-probe.mjs`, browser screenshots inspected via `read_file`, and a verified SHA-256 `visual-evidence.json` receipt (`0` unresolved findings). Benchmarks 1–3 were generated on **`v7.0.0`**; Benchmark 4 was generated on **`v8.0.0`**.
 
 ---
 
@@ -143,7 +143,7 @@ Every project below was built from a **single prompt**, verified end-to-end with
 
 ### Benchmark 2 — `OSSERVATORIO DOLOMITI — Marmolada Station 3343m` *(Generated from 1 Prompt on `v7.0.0` — Bilingual RU/EN Telemetry & Vector SVG)*
 
-**Exact 1-Prompt Input** *(translated verbatim from the original 2-sentence Italian prompt)*:
+**Exact 1-Prompt Input:**
 
 > Use `/anti-ui-slop`. Build the bilingual (Russian / English) web platform for `"OSSERVATORIO DOLOMITI — Marmolada Station 3343m"`, featuring glaciological monitoring, real-time structural sensor telemetry, a vector diagram of the sensing station, and an ice-core stratigraphy comparison table.
 > I want it in a Dolomite Skies style.
