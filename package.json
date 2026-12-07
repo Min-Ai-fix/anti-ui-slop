@@ -1,0 +1,57 @@
+{
+  "name": "anti-ui-slop",
+  "version": "8.0.0",
+  "description": "Field-proven, zero-shortcut UI design and frontend engineering modular skill suite for AI coding agents.",
+  "type": "module",
+  "license": "Apache-2.0 AND MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Min-Ai-fix/anti-ui-slop.git"
+  },
+  "bin": {
+    "anti-ui-slop": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/self-test-suite.mjs",
+    "install-skills": "node bin/cli.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "keywords": [
+    "ai-coding-agents",
+    "ui-design",
+    "design-systems",
+    "claude-code",
+    "cursor",
+    "antigravity",
+    "gemini-cli",
+    "codex",
+    "windsurf",
+    "ollama",
+    "cline",
+    "aider",
+    "oklch",
+    "accessibility",
+    "gsap",
+    "excalidraw",
+    "spline",
+    "playwright"
+  ],
+  "files": [
+    "SKILL.md",
+    "OLLAMA_SYSTEM_PROMPT.md",
+    "skills/",
+    "scripts/",
+    "reference/",
+    "references/",
+    "bin/",
+    "LICENSE",
+    "NOTICE",
+    "MANIFEST.json",
+    "MODIFICATIONS.md",
+    "README.md",
+    "local-adaptations.md"
+  ]
+}

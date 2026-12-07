@@ -1,0 +1,128 @@
+{
+  "name": "anti-ui-slop",
+  "version": "8.0.0-open-source",
+  "codename": "Modular Zero-Shortcut Suite",
+  "upstreamVersion": "uizze-design-v14 (1.4.0)",
+  "license": "Apache-2.0 AND MIT",
+  "repository": "https://github.com/Min-Ai-fix/anti-ui-slop.git",
+  "package": "package.json",
+  "installer": "bin/cli.mjs",
+  "ollamaPrompt": "OLLAMA_SYSTEM_PROMPT.md",
+  "upstreamSources": [
+    {
+      "name": "UIZZE anti-ui-slop",
+      "url": "https://uizze.com/.well-known/skills/anti-ui-slop/SKILL.md",
+      "repository": "https://github.com/uizze/uizze",
+      "version": "1.4.0 / uizze-design-v14",
+      "license": "Apache-2.0 / MIT"
+    },
+    {
+      "name": "Impeccable",
+      "repository": "https://github.com/pbakaus/impeccable",
+      "commit": "8a0e198da34ebc5b936a9d5975fb7a3b1cf353b7",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "Platform Design Skills",
+      "repository": "https://github.com/ehmo/platform-design-skills",
+      "license": "MIT"
+    },
+    {
+      "name": "Appllama Skills",
+      "repository": "https://github.com/Appllama/appllama-skills",
+      "commit": "dd5caaec3d5d50ad7fc0324da238119c6b7c3707",
+      "license": "MIT"
+    }
+  ],
+  "modularSkills": [
+    {
+      "name": "anti-ui-slop",
+      "path": "SKILL.md",
+      "siblingPath": "SKILL.md",
+      "role": "Web / SaaS / Redesign Core & Suite Router"
+    },
+    {
+      "name": "ui-url-cloner",
+      "path": "skills/ui-url-cloner/SKILL.md",
+      "siblingPath": "../ui-url-cloner/SKILL.md",
+      "role": "1:1 Live URL Cloning (Exact Colors, Structure & Animations)"
+    },
+    {
+      "name": "ui-3d-spline",
+      "path": "skills/ui-3d-spline/SKILL.md",
+      "siblingPath": "../ui-3d-spline/SKILL.md",
+      "role": "Interactive 3D, Spline Viewer & Subject-Matched .glb Stages"
+    },
+    {
+      "name": "ui-qa-gate",
+      "path": "skills/ui-qa-gate/SKILL.md",
+      "siblingPath": "../ui-qa-gate/SKILL.md",
+      "role": "Isolated PLAN 3 QA, Deep A11y/Zoom 200%, Critique & SHA-256 Receipt"
+    },
+    {
+      "name": "ui-native-mobile",
+      "path": "skills/ui-native-mobile/SKILL.md",
+      "siblingPath": "../ui-native-mobile/SKILL.md",
+      "role": "Native Android (Jetpack Compose / M3) & iOS / visionOS (SwiftUI)"
+    },
+    {
+      "name": "ui-diagrams-slides",
+      "path": "skills/ui-diagrams-slides/SKILL.md",
+      "siblingPath": "../ui-diagrams-slides/SKILL.md",
+      "role": "Editorial & Hand-Drawn (.excalidraw) HTML+SVG Diagrams & 16:9 HTML Presentation Decks"
+    }
+  ],
+  "playbooks": [
+    "reference/new-work.md",
+    "reference/operate.md",
+    "reference/polish.md",
+    "reference/distill.md",
+    "reference/audit.md",
+    "reference/audit.native.md",
+    "reference/ios.md",
+    "reference/craft.md",
+    "reference/overdrive.md",
+    "reference/research.md",
+    "reference/anti-slop-craft.md",
+    "reference/mobile-controls.md",
+    "reference/mobile-state-performance.md",
+    "reference/image-assets.md",
+    "reference/native-verification.md"
+  ],
+  "guidance": [
+    "references/uizze-reference-policy.md",
+    "references/uizze-image-to-ui.md",
+    "references/uizze-visual-verification.md",
+    "references/uizze-critique.md",
+    "references/antigravity-grounding.md",
+    "references/antigravity-verification.md",
+    "references/cinematic-motion-engine.md",
+    "references/shader-and-framer-craft.md",
+    "references/plan-c-3d-iframe-stage.md",
+    "references/design-md-and-onboarding.md",
+    "references/editorial-diagrams-and-slides.md",
+    "references/modern-web-and-a11y-deep-audit.md"
+  ],
+  "scripts": [
+    "scripts/design-intel.mjs",
+    "scripts/count-finish.mjs",
+    "scripts/verify-visual-evidence.mjs",
+    "scripts/build-visual-evidence.mjs",
+    "scripts/search-uizze.mjs",
+    "scripts/dom-audit-probe.mjs",
+    "scripts/extract-site-dna.mjs",
+    "scripts/self-test-suite.mjs"
+  ],
+  "benchmarks": [
+    "assets/benchmarks/01-monolith-3d-hero.png",
+    "assets/benchmarks/01-monolith-mobile.png",
+    "assets/benchmarks/02-dolomiti-hero.png",
+    "assets/benchmarks/02-dolomiti-diagram.png",
+    "assets/benchmarks/02-dolomiti-stratigraphy.png",
+    "assets/benchmarks/03-solaris-hud.png",
+    "assets/benchmarks/03-solaris-hangar.png",
+    "assets/benchmarks/03-solaris-tv-safezone.png",
+    "assets/benchmarks/04-kinetic-kv-handdrawn.png",
+    "assets/benchmarks/04-kinetic-kv-demo.mp4"
+  ]
+}
