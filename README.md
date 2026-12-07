@@ -6,6 +6,63 @@ Supports **15 AI coding clients and local LLM environments** — Claude Code, Cu
 
 ---
 
+## Quick Install
+
+### One-Command Interactive TUI Installer (Zero Dependencies — Windows, macOS, Linux)
+
+```sh
+npx github:Min-Ai-fix/anti-ui-slop
+```
+
+### Standard Skills CLI (Cross-Agent)
+
+```sh
+npx skills add Min-Ai-fix/anti-ui-slop
+```
+
+Auto-detects **15 installed AI coding clients & local environments**, lets you pick **General** (all detected clients) or **Exclusive** (specific clients) and **Full Studio Suite** or **Core Only**, copies the skills side-by-side along with `OLLAMA_SYSTEM_PROMPT.md`, and runs an automatic Node syntax + readability health check:
+
+| # | Client / Environment | CLI `--target` ID | Default Install Path |
+| ---: | --- | --- | --- |
+| 1 | **Claude Code** | `claude` | `~/.claude/skills` |
+| 2 | **Cursor** | `cursor` | `~/.cursor/skills` |
+| 3 | **Antigravity** | `antigravity` | `~/.gemini/antigravity/skills` + `~/.gemini/config/skills` |
+| 4 | **Gemini CLI** | `gemini` | `~/.gemini/skills` |
+| 5 | **OpenAI Codex CLI** | `codex` | `~/.codex/skills` |
+| 6 | **Windsurf** | `windsurf` | `~/.codeium/windsurf/skills` |
+| 7 | **GitHub Copilot** | `copilot` | `~/.github/skills` |
+| 8 | **Cline** | `cline` | `~/.cline/skills` |
+| 9 | **Roo Code** | `roo` | `~/.roo/skills` |
+| 10 | **Kilo Code** | `kilocode` | `~/.kilocode/skills` |
+| 11 | **OpenCode** | `opencode` | `~/.config/opencode/skills` |
+| 12 | **Continue.dev + Local Ollama** | `continue` / `ollama` | `~/.continue/skills` + `OLLAMA_SYSTEM_PROMPT.md` |
+| 13 | **Zed Editor** | `zed` | `~/.config/zed/prompts` |
+| 14 | **Trae IDE** | `trae` | `~/.trae/skills` |
+| 15 | **Aider** | `aider` | `~/.aider/skills` *(prints `.aider.conf.yml` `read:` snippet)* |
+
+### Global CLI or Cloned Repo (Interactive or CI / VM Non-Interactive)
+
+```sh
+# Option A — Global npm install
+npm i -g anti-ui-slop && anti-ui-slop
+
+# Option B — Clone & run locally
+git clone https://github.com/Min-Ai-fix/anti-ui-slop.git
+cd anti-ui-slop
+node bin/cli.mjs
+
+# Non-interactive CI / clean-VM examples
+node bin/cli.mjs --yes --bundle full --target claude,cursor,ollama
+node bin/cli.mjs --yes --bundle full --dir ./.agent/skills
+
+# Verify everything offline in ~1s
+node scripts/self-test-suite.mjs
+```
+
+> **Requirements:** Node.js `>= 18` for the zero-dependency CLI scripts (`scripts/*.mjs`). Playwright MCP (or an equivalent local browser runner) is used for live site extraction and visual QA; if neither Node nor Playwright is available in an environment, the skill degrades cleanly to inline WCAG luminance math and a 21-rule manual audit.
+
+---
+
 ## Why This Exists
 
 Left on their own, coding agents fall into the same five UI ruts on almost every prompt:
@@ -53,63 +110,6 @@ Most UI skills for coding agents are static prompt checklists: once the context 
 | **Zero AI Digital Footprint** | Boilerplate `<!-- Hero Section -->` comments & `.wrapper-box` names | Rarely checked or caught before shipping | Mechanical `checkAiDigitalFootprint()` blocks AI-giveaway identifiers, leaked `<meta>` generator stamps, and tutorial narration comments (`0` false positives) |
 | **Multi-Client & Local LLM Support** | Copy-paste per tool | Targets 1–2 hosted IDEs only | Zero-dependency TUI installer auto-detecting **15 clients** (Claude Code, Cursor, Antigravity, Gemini CLI, Codex, Windsurf, Copilot, Cline, Roo, Kilo, OpenCode, Continue + Local Ollama, Zed, Trae, Aider) + `OLLAMA_SYSTEM_PROMPT.md` |
 | **Context Budget & Focus** | Ad-hoc instructions lost mid-session | Monolithic 600–1,500+ line prompts prone to rule drift | **6 modular `SKILL.md` files (`67–109` lines each, all `<= 125`)** loading deep playbooks strictly on demand |
-
----
-
-## Quick Install
-
-### One-Command Interactive TUI Installer (Zero Dependencies — Windows, macOS, Linux)
-
-```sh
-npx github:Min-Ai-fix/anti-ui-slop
-```
-
-Auto-detects **15 installed AI coding clients & local environments**, lets you pick **General** (all detected clients) or **Exclusive** (specific clients) and **Full Studio Suite** or **Core Only**, copies the skills side-by-side along with `OLLAMA_SYSTEM_PROMPT.md`, and runs an automatic Node syntax + readability health check:
-
-| # | Client / Environment | CLI `--target` ID | Default Install Path |
-| ---: | --- | --- | --- |
-| 1 | **Claude Code** | `claude` | `~/.claude/skills` |
-| 2 | **Cursor** | `cursor` | `~/.cursor/skills` |
-| 3 | **Antigravity** | `antigravity` | `~/.gemini/antigravity/skills` + `~/.gemini/config/skills` |
-| 4 | **Gemini CLI** | `gemini` | `~/.gemini/skills` |
-| 5 | **OpenAI Codex CLI** | `codex` | `~/.codex/skills` |
-| 6 | **Windsurf** | `windsurf` | `~/.codeium/windsurf/skills` |
-| 7 | **GitHub Copilot** | `copilot` | `~/.github/skills` |
-| 8 | **Cline** | `cline` | `~/.cline/skills` |
-| 9 | **Roo Code** | `roo` | `~/.roo/skills` |
-| 10 | **Kilo Code** | `kilocode` | `~/.kilocode/skills` |
-| 11 | **OpenCode** | `opencode` | `~/.config/opencode/skills` |
-| 12 | **Continue.dev + Local Ollama** | `continue` / `ollama` | `~/.continue/skills` + `OLLAMA_SYSTEM_PROMPT.md` |
-| 13 | **Zed Editor** | `zed` | `~/.config/zed/prompts` |
-| 14 | **Trae IDE** | `trae` | `~/.trae/skills` |
-| 15 | **Aider** | `aider` | `~/.aider/skills` *(prints `.aider.conf.yml` `read:` snippet)* |
-
-### Global CLI or Cloned Repo (Interactive or CI / VM Non-Interactive)
-
-```sh
-# Option A — Global npm install
-npm i -g anti-ui-slop && anti-ui-slop
-
-# Option B — Clone & run locally
-git clone https://github.com/Min-Ai-fix/anti-ui-slop.git
-cd anti-ui-slop
-node bin/cli.mjs
-
-# Non-interactive CI / clean-VM examples
-node bin/cli.mjs --yes --bundle full --target claude,cursor,ollama
-node bin/cli.mjs --yes --bundle full --dir ./.agent/skills
-
-# Verify everything offline in ~1s
-node scripts/self-test-suite.mjs
-```
-
-### Standard Skills CLI (Cross-Agent)
-
-```sh
-npx skills add Min-Ai-fix/anti-ui-slop
-```
-
-> **Requirements:** Node.js `>= 18` for the zero-dependency CLI scripts (`scripts/*.mjs`). Playwright MCP (or an equivalent local browser runner) is used for live site extraction and visual QA; if neither Node nor Playwright is available in an environment, the skill degrades cleanly to inline WCAG luminance math and a 21-rule manual audit.
 
 ---
 
